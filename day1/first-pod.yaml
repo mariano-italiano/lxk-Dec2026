@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: first-pod
+#  namespace: kube-system
+  labels:
+    app: web1
+  annotations: 
+    test: test-annotations
+spec:
+  containers:
+  - name: nginx
+    image: nginx:1.14.2
