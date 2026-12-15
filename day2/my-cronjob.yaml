@@ -1,0 +1,15 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: my-cronjob
+spec:
+  schedule: "* * * * *"
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          containers:
+          - name: collector
+            image: docker.io/alpine/k8s:1.34.6
+            command: ["sh", "-c", "date -u ; kubectl top pods -A --containers"]
+          restartPolicy: OnFailure

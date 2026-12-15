@@ -1,0 +1,16 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: parallel-job
+spec:
+  template:
+    spec:
+      containers:
+      - name: busy
+        image: busybox
+        command: ["sh",  "-c", "echo test; sleep 30"]
+      restartPolicy: Never
+  backoffLimit: 0
+  parallelism: 5
+  completions: 10
+  ttlSecondsAfterFinished: 45
