@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: nfs-pv
+spec:
+  storageClassName: "" # pusty string na sc musi być bo inaczej defaultowa sc zostanie użyta (a my nie mamy defaultowej)
+  capacity:
+    storage: 1Gi
+  accessModes:
+    - ReadWriteMany
+  nfs:
+    server: 10.10.1.10
+    path: "/var/nfs-share"
+

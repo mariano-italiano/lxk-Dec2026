@@ -1,0 +1,29 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app: nfs-web
+  name: nfs-web
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: nfs-web
+  strategy: {}
+  template:
+    metadata:
+      labels:
+        app: nfs-web
+    spec:
+      containers:
+      - image: nginx
+        name: nginx
+        volumeMounts:
+        - mountPath: /usr/share/nginx/html
+          name: nfs-vol
+      volumes:
+      - name: nfs-vol
+        nfs:
+          server: 10.10.1.10
+          path: /var/nfs-share
+status: {}

@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Boczna Półka, księgarnia online</title>
+<style>
+:root{--bg:#e8eef1;--ink:#1c2541;--muted:#53607a;--wood:#b98150;--accent:#c22f3d;--white:#fff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.wrap{max-width:1080px;margin:auto;padding:0 20px}
+header .wrap{display:flex;justify-content:space-between;align-items:center;padding-top:18px;padding-bottom:18px}
+.logo{font:700 1.4rem Georgia,serif}
+.btn{border:0;border-radius:6px;background:var(--ink);color:var(--white);padding:10px 16px;font-weight:600}
+.btn:hover{background:var(--accent)}
+h1{font:700 clamp(2rem,6vw,3.4rem)/1.1 Georgia,serif;max-width:15ch;margin:36px 0 12px;text-wrap:balance}
+.lead{max-width:52ch;color:var(--muted);margin:0 0 32px}
+.tools{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:36px}
+.tools input{flex:1 1 240px;min-width:0;padding:10px 14px;border:1px solid #a9b6c2;border-radius:6px;background:var(--white)}
+.chip{border:1px solid #a9b6c2;border-radius:6px;background:none;padding:9px 14px}
+.chip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--white)}
+.shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));row-gap:40px}
+/* okładka stoi na półce: deska to dolna krawędź .stand, kolejne łączą się w całość */
+.stand{height:250px;display:flex;align-items:flex-end;justify-content:center;border-bottom:12px solid var(--wood)}
+.cover{width:150px;padding:18px 14px;display:flex;flex-direction:column;justify-content:space-between;color:var(--fg);background:linear-gradient(90deg,#0003 0 5px,#fff3 5px 7px,transparent 7px),var(--c);border-radius:2px 4px 0 0;transition:transform .2s}
+.book:hover .cover{transform:translateY(-8px)}
+.cover b{font:700 1.25rem/1.15 Georgia,serif}
+.cover span{font-size:.8rem}
+.info{padding:14px 16px 0}
+.info h2{font-size:1rem;margin:0}
+.info p{margin:0 0 10px;color:var(--muted);font-size:.9rem}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.row .btn{white-space:nowrap;padding:7px 12px;font-size:.9rem}
+.empty{grid-column:1/-1;padding:40px 0}
+footer{margin-top:64px;padding:24px 0;border-top:1px solid #c3ced7;color:var(--muted);font-size:.9rem}
+dialog{width:min(420px,100%);max-width:none;height:100%;max-height:none;margin:0 0 0 auto;border:0;padding:24px;color:var(--ink);background:var(--white)}
+dialog::backdrop{background:#1c254180}
+dialog h2{font:700 1.5rem Georgia,serif;margin:0}
+.item{display:grid;grid-template-columns:1fr auto auto;gap:12px;align-items:center;padding:14px 0;border-bottom:1px solid #dde4e9}
+.qty button{width:32px;height:32px;border:1px solid #a9b6c2;border-radius:6px;background:none}
+.qty span{display:inline-block;min-width:28px;text-align:center}
+.sum{font-size:1.2rem;font-weight:700;margin:20px 0}
+.wide{width:100%}
+@media(max-width:480px){.shelf{grid-template-columns:1fr 1fr}.stand{height:215px}.cover{width:124px;padding:14px 12px}.cover b{font-size:1.05rem}.info{padding:12px 6px 0}.info .row{flex-direction:column;align-items:flex-start}}
+@media(prefers-reduced-motion:reduce){.cover{transition:none}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="logo">Boczna Półka</div>
+  <button class="btn" id="open">Koszyk (<span id="count">0</span>)</button>
+</div></header>
+
+<main class="wrap">
+  <h1>Klasyka, do&nbsp;której się wraca</h1>
+  <p class="lead">Wybierz książkę z półki i dodaj do koszyka. Wysyłka kosztuje 12&nbsp;zł, a&nbsp;od 120&nbsp;zł jest za darmo.</p>
+  <div class="tools">
+    <input id="q" type="search" placeholder="Szukaj tytułu lub autora" aria-label="Szukaj tytułu lub autora">
+    <div id="cats" class="tools" style="margin:0"></div>
+  </div>
+  <section class="shelf" id="shelf" aria-label="Książki"></section>
+</main>
+
+<footer><div class="wrap">Boczna Półka · kontakt@example.com</div></footer>
+
+<dialog id="cart" aria-labelledby="ct">
+  <div class="row"><h2 id="ct">Koszyk</h2><button class="chip" id="close">Zamknij</button></div>
+  <div id="items"></div>
+</dialog>
+
+<script>
+// Tu zmieniasz ofertę: tytuł, autor, kategoria, cena, kolor okładki, kolor napisu, wysokość w %
+const books = [
+  ["Lalka","Bolesław Prus","Polska",49.9,"#7a2e4d","#fff",92],
+  ["Pan Tadeusz","Adam Mickiewicz","Polska",39.9,"#2f6b4f","#fff",80],
+  ["Ziemia obiecana","Władysław Reymont","Polska",46,"#e0a526","#1c2541",88],
+  ["Quo vadis","Henryk Sienkiewicz","Polska",44.9,"#c8452f","#fff",84],
+  ["Zbrodnia i kara","Fiodor Dostojewski","Świat",45,"#1c2541","#fff",90],
+  ["Duma i uprzedzenie","Jane Austen","Świat",37.5,"#f0c3c8","#1c2541",78],
+  ["Moby Dick","Herman Melville","Świat",59,"#2b7a94","#fff",95],
+  ["Proces","Franz Kafka","Świat",34.9,"#d9dccb","#1c2541",76],
+  ["Frankenstein","Mary Shelley","Fantastyka",36,"#5b7f3a","#fff",82],
+  ["Wehikuł czasu","H.G. Wells","Fantastyka",29.9,"#f08a4b","#1c2541",74],
+  ["Drakula","Bram Stoker","Fantastyka",42,"#8c1c2b","#fff",90],
+  ["Podróż do wnętrza Ziemi","Juliusz Verne","Fantastyka",38.5,"#4a4e8f","#fff",86]
+].map(([title,author,cat,price,c,fg,h],id)=>({id,title,author,cat,price,c,fg,h}));
+
+const $ = id => document.getElementById(id);
+const zl = n => n.toLocaleString("pl-PL",{style:"currency",currency:"PLN"});
+let cat = "Wszystkie", cart = {};
+try { cart = JSON.parse(localStorage.getItem("koszyk")) || {} } catch {}
+
+$("cats").innerHTML = ["Wszystkie",...new Set(books.map(b=>b.cat))]
+  .map(c=>`<button class="chip" data-cat="${c}">${c}</button>`).join("");
+
+function renderShelf(){
+  const q = $("q").value.trim().toLowerCase();
+  const list = books.filter(b => (cat==="Wszystkie"||b.cat===cat) && (b.title+" "+b.author).toLowerCase().includes(q));
+  document.querySelectorAll("[data-cat]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.cat===cat));
+  $("shelf").innerHTML = list.map(b=>`<article class="book">
+    <div class="stand"><div class="cover" aria-hidden="true" style="--c:${b.c};--fg:${b.fg};height:${b.h}%"><b>${b.title}</b><span>${b.author}</span></div></div>
+    <div class="info"><h2>${b.title}</h2><p>${b.author}</p>
+    <div class="row"><strong>${zl(b.price)}</strong><button class="btn" data-add="${b.id}" aria-label="Dodaj do koszyka: ${b.title}">Do koszyka</button></div></div>
+  </article>`).join("") || `<p class="empty">Nie ma takiej książki. Spróbuj innego tytułu albo wybierz „Wszystkie”.</p>`;
+}
+
+function renderCart(){
+  const list = books.filter(b=>cart[b.id]);
+  const sum = list.reduce((s,b)=>s+b.price*cart[b.id],0), ship = sum>=120?0:12;
+  $("count").textContent = list.reduce((s,b)=>s+cart[b.id],0);
+  $("items").innerHTML = list.length ? list.map(b=>`<div class="item"><span>${b.title}</span>
+    <span class="qty"><button data-q="${b.id},-1" aria-label="Mniej: ${b.title}">−</button><span>${cart[b.id]}</span><button data-q="${b.id},1" aria-label="Więcej: ${b.title}">+</button></span>
+    <span>${zl(b.price*cart[b.id])}</span></div>`).join("")
+    + `<p>Wysyłka: ${ship?zl(ship):"gratis"}</p><p class="sum">Razem: ${zl(sum+ship)}</p><button class="btn wide" id="pay">Zamawiam</button>`
+    : "<p>Koszyk jest pusty. Dodaj coś z półki.</p>";
+  try { localStorage.setItem("koszyk",JSON.stringify(cart)) } catch {}
+}
+
+function change(id,d){ cart[id]=(cart[id]||0)+d; if(cart[id]<1) delete cart[id]; renderCart(); }
+
+document.addEventListener("click",e=>{
+  const t = e.target.closest("button"); if(!t) return;
+  if(t.dataset.cat){ cat=t.dataset.cat; renderShelf(); }
+  if(t.dataset.add){ change(t.dataset.add,1); t.textContent="Dodano"; setTimeout(()=>t.textContent="Do koszyka",1200); }
+  if(t.dataset.q){ const [id,d]=t.dataset.q.split(","); change(id,+d); }
+  if(t.id==="open") $("cart").showModal();
+  if(t.id==="close") $("cart").close();
+  // Tu podepnij prawdziwe zamówienie i płatność
+  if(t.id==="pay"){ cart={}; renderCart(); $("items").innerHTML="<p>To wersja demo, więc zamówienie nigdzie nie poszło.</p>"; }
+});
+$("q").addEventListener("input",renderShelf);
+renderShelf(); renderCart();
+</script>
+</body>
+</html>

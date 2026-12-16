@@ -1,0 +1,33 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app: secure-nginx
+  name: secure-nginx
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: secure-nginx
+  strategy: {}
+  template:
+    metadata:
+      labels:
+        app: secure-nginx
+    spec:
+      volumes:
+      - name: config-vol
+        configMap:
+          name: nginx-config
+      - name: htpasswd-vol
+        secret:
+          secretName: nginx-htpasswd
+      containers:
+      - image: nginx
+        name: nginx
+        resources: {}
+        volumeMounts:
+        - name: config-vol
+          mountPath: /etc/nginx
+        - name: htpasswd-vol
+          mountPath: /etc/nginx/conf

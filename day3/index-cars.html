@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Drugi Bieg, samochody używane</title>
+<style>
+:root{--bg:#f1f3f2;--ink:#23272b;--muted:#596068;--road:#4a4f55;--line:#f4f6f5;--tag:#ffd034;--blue:#1d5fa8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Segoe UI",system-ui,Roboto,sans-serif}
+button,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.wrap{max-width:1140px;margin:auto;padding:0 20px}
+header .wrap{display:flex;justify-content:space-between;align-items:center;gap:16px;padding-top:18px;padding-bottom:18px}
+.logo{font-size:1.35rem;font-weight:800;letter-spacing:-.02em}
+a{color:var(--blue)}
+h1{font-size:clamp(2rem,6vw,3.6rem);line-height:1.05;letter-spacing:-.03em;max-width:17ch;margin:32px 0 12px;text-wrap:balance}
+.lead{max-width:54ch;color:var(--muted);margin:0 0 28px}
+.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px}
+label{font-size:.88rem;font-weight:600}
+select{display:block;width:100%;margin-top:4px;padding:10px;border:1px solid #aab1b6;border-radius:4px;background:#fff;font-weight:400}
+#info{margin:20px 0 10px;font-weight:600}
+/* oferta jako parking: każda karta to miejsce między białymi liniami */
+.lot{background:var(--road);color:#fff;padding:28px 0}
+.bays{display:grid;grid-template-columns:repeat(auto-fill,minmax(265px,1fr));row-gap:34px}
+.bay{border-left:5px solid var(--line);padding:6px 20px 4px;display:flex;flex-direction:column}
+.bay svg{width:100%;margin:4px 0 14px;transition:transform .35s}
+.bay:hover svg{transform:translateX(-6px)}
+.bay h2{font-size:1.15rem;margin:0}
+.bay p{margin:2px 0 14px;color:#e3e6e8;font-size:.92rem}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:auto}
+.price{background:var(--tag);color:var(--ink);font-weight:800;padding:6px 12px;border-radius:3px;white-space:nowrap}
+.ghost{border:1px solid currentColor;border-radius:4px;background:none;padding:6px 12px}
+.bay .ghost:hover{background:#fff;color:var(--ink)}
+.bay :focus-visible{outline-color:var(--tag)}
+.empty{padding:20px}
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:28px;padding-top:48px;padding-bottom:48px}
+.how h2{font-size:1.1rem;margin:0 0 4px}
+.how p{margin:0;color:var(--muted)}
+footer{border-top:1px solid #d3d8da;padding:22px 0;color:var(--muted);font-size:.9rem}
+dialog{width:min(520px,calc(100% - 32px));border:0;border-radius:6px;padding:24px;color:var(--ink)}
+dialog::backdrop{background:#23272bb3}
+dialog h2{margin:0}
+dl{display:grid;grid-template-columns:auto 1fr;gap:8px 24px;margin:18px 0}
+dt{color:var(--muted)}dd{margin:0;font-weight:600}
+.cta{display:inline-block;background:var(--blue);color:#fff;text-decoration:none;font-weight:700;padding:10px 18px;border-radius:4px}
+@media(prefers-reduced-motion:reduce){.bay svg{transition:none}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="logo">Drugi Bieg</div>
+  <a href="mailto:kontakt@example.com">Napisz do nas</a>
+</div></header>
+
+<main>
+  <div class="wrap">
+    <h1>Używane auta, które stoją na placu</h1>
+    <p class="lead">Ustaw budżet i rodzaj paliwa, a zostaną tylko pasujące samochody. Każdy możesz obejrzeć i przejechać się przed zakupem.</p>
+    <div class="filters" id="filters">
+      <label>Marka<select id="make"></select></label>
+      <label>Paliwo<select id="fuel"></select></label>
+      <label>Cena do<select id="max">
+        <option value="0">bez limitu</option><option value="40000">40 000 zł</option><option value="60000">60 000 zł</option><option value="90000">90 000 zł</option>
+      </select></label>
+      <label>Sortuj<select id="sort">
+        <option value="price">od najtańszych</option><option value="year">od najnowszych</option><option value="km">najmniejszy przebieg</option>
+      </select></label>
+    </div>
+    <p id="info" aria-live="polite"></p>
+  </div>
+  <section class="lot" aria-label="Oferta"><div class="wrap bays" id="lot"></div></section>
+  <section class="wrap how">
+    <div><h2>Wybierasz auto</h2><p>W szczegółach sprawdzisz rocznik, przebieg i silnik.</p></div>
+    <div><h2>Umawiasz jazdę</h2><p>Piszesz do nas i ustalamy dzień oraz godzinę.</p></div>
+    <div><h2>Podpisujesz umowę</h2><p>Dostajesz kluczyki i dokumenty potrzebne do rejestracji.</p></div>
+  </section>
+</main>
+
+<footer><div class="wrap">Drugi Bieg · kontakt@example.com</div></footer>
+
+<dialog id="dlg" aria-labelledby="dt"></dialog>
+
+<script>
+// Tu zmieniasz ofertę: marka, model, rok, przebieg, paliwo, silnik, skrzynia, cena, nadwozie, kolor
+const cars = [
+  ["Toyota","Corolla",2019,78000,"hybryda","1.8, 122 KM","automat",74900,"kombi","#c9d1d6"],
+  ["Škoda","Octavia",2017,142000,"diesel","2.0, 150 KM","manualna",52900,"kombi","#2f78bd"],
+  ["Volkswagen","Golf",2016,118000,"benzyna","1.4, 125 KM","manualna",44500,"hatchback","#d8402f"],
+  ["Ford","Focus",2015,156000,"diesel","1.5, 120 KM","manualna",31900,"hatchback","#e8eaea"],
+  ["Mazda","6",2018,96000,"benzyna","2.0, 165 KM","automat",67900,"sedan","#a3222e"],
+  ["Kia","Sportage",2020,64000,"benzyna","1.6, 177 KM","automat",98900,"suv","#5f8f7a"],
+  ["Nissan","Leaf",2019,59000,"elektryczny","40 kWh, 150 KM","automat",62900,"hatchback","#8cc7e0"],
+  ["Toyota","RAV4",2017,121000,"hybryda","2.5, 197 KM","automat",89900,"suv","#f0f1ef"],
+  ["Škoda","Fabia",2014,134000,"benzyna","1.2, 90 KM","manualna",24900,"hatchback","#f1b33c"]
+].map(([make,model,year,km,fuel,engine,gear,price,body,color],id)=>({id,make,model,year,km,fuel,engine,gear,price,body,color}));
+
+// [obrys nadwozia, szyby]
+const shapes = {
+  hatchback:["M10 58V46Q11 38 24 36L52 32 78 13Q82 10 90 10H148Q158 10 164 20L174 36Q184 40 184 50V58Z","M62 32 82 16Q84 15 90 15H112V32ZM117 15H146Q153 15 157 22L162 32H117Z"],
+  kombi:["M8 58V46Q9 38 22 36L54 32 80 14Q84 11 92 11H172Q180 11 184 20L191 38Q193 42 193 50V58Z","M64 32 84 17Q86 16 92 16H112V32ZM117 16H146V32H117ZM151 16H170Q176 16 178 22L182 32H151Z"],
+  sedan:["M6 58V47Q7 39 20 37L54 33 78 15Q82 12 90 12H128Q136 12 142 17L164 33 184 36Q194 38 194 48V58Z","M64 33 82 18Q84 17 90 17H108V33ZM113 17H128Q133 17 137 20L154 33H113Z"],
+  suv:["M8 58V40Q9 31 22 29L54 26 74 8Q78 5 86 5H166Q175 5 180 14L188 30Q192 34 192 46V58Z","M64 26 79 11Q81 10 86 10H108V26ZM113 10H142V26H113ZM147 10H164Q170 10 173 15L178 26H147Z"]
+};
+const draw = c => `<svg viewBox="0 0 200 76" aria-hidden="true"><ellipse cx="100" cy="71" rx="94" ry="4" fill="#0004"/>
+  <path d="${shapes[c.body][0]}" fill="${c.color}"/><path d="${shapes[c.body][1]}" fill="#23303a"/>
+  <path d="M10 46h9" stroke="#fff3b8" stroke-width="5"/>
+  ${[46,154].map(x=>`<circle cx="${x}" cy="58" r="14" fill="#1b1e21"/><circle cx="${x}" cy="58" r="7" fill="#c3c9cd"/>`).join("")}</svg>`;
+
+const $ = id => document.getElementById(id);
+const num = n => String(n).replace(/\B(?=(\d{3})+$)/g," ");
+const opts = (key,all) => `<option value="">${all}</option>` + [...new Set(cars.map(c=>c[key]))].sort((a,b)=>a.localeCompare(b,"pl")).map(v=>`<option>${v}</option>`).join("");
+$("make").innerHTML = opts("make","wszystkie");
+$("fuel").innerHTML = opts("fuel","dowolne");
+
+function render(){
+  const make=$("make").value, fuel=$("fuel").value, max=+$("max").value, s=$("sort").value;
+  const list = cars.filter(c=>(!make||c.make===make)&&(!fuel||c.fuel===fuel)&&(!max||c.price<=max))
+    .sort((a,b)=> s==="year" ? b.year-a.year : a[s]-b[s]);
+  $("info").textContent = `Pasujące samochody: ${list.length}`;
+  $("lot").innerHTML = list.map(c=>`<article class="bay">${draw(c)}
+    <h2>${c.make} ${c.model}</h2><p>${c.year} · ${num(c.km)} km · ${c.fuel}</p>
+    <div class="row"><span class="price">${num(c.price)} zł</span><button class="ghost" data-id="${c.id}" aria-label="Szczegóły: ${c.make} ${c.model}">Szczegóły</button></div>
+  </article>`).join("") || `<p class="empty">Nic nie pasuje. Podnieś budżet albo zmień paliwo.</p>`;
+}
+
+$("lot").addEventListener("click",e=>{
+  const b=e.target.closest("[data-id]"); if(!b) return;
+  const c=cars[b.dataset.id], name=`${c.make} ${c.model}`;
+  const rows={Rok:c.year,Przebieg:num(c.km)+" km",Paliwo:c.fuel,Silnik:c.engine,Skrzynia:c.gear,Nadwozie:c.body};
+  $("dlg").innerHTML=`${draw(c)}<div class="row"><h2 id="dt">${name}</h2><span class="price">${num(c.price)} zł</span></div>
+    <dl>${Object.entries(rows).map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>
+    <div class="row"><a class="cta" href="mailto:kontakt@example.com?subject=${encodeURIComponent("Jazda próbna: "+name)}">Umów jazdę</a><button class="ghost" id="x">Zamknij</button></div>`;
+  $("dlg").showModal();
+});
+$("dlg").addEventListener("click",e=>{ if(e.target.id==="x"||e.target===$("dlg")) $("dlg").close(); });
+$("filters").addEventListener("change",render);
+render();
+</script>
+</body>
+</html>

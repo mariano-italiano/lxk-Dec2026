@@ -1,0 +1,6 @@
+BRNACH=develop
+
+# version for appX
+version=1.0
+app_path=/opt/appX/costam
+

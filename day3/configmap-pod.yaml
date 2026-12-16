@@ -1,0 +1,22 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: configmap-pod
+spec:
+  containers:
+  - image: nginx
+    name: web
+    env:
+      - name: BACKUP
+        valueFrom:
+          configMapKeyRef:
+            name: my-configmap 
+            key: backupEnabled 
+      - name: APPLICATION_VERSION
+        valueFrom:
+          configMapKeyRef:
+            name: from-env-file
+            key: version
+    envFrom:
+    - configMapRef:
+        name: anothercm  
